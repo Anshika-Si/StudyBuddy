@@ -78,7 +78,6 @@ Done:
 - Topic tag on every question; topic scores add up to the total.
 
 Not done / known limits:
-- _(Team: update this list after the final test run.)_
 - Deleting all notes reloads the 3 sample notes on the next page load (follows our rule "load samples when there are no notes").
 - After saving an uploaded file, the file stays in the upload box; saving again adds it twice.
 - Weak topic = below 60% correct (fixed value, `WEAK_LIMIT` in `pages/5_Dashboard.py`).
