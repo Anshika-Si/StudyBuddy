@@ -1,0 +1,11 @@
+# secrets
+.env
+.streamlit/secrets.toml
+
+# Python environment and cache
+.venv/
+__pycache__/
+*.pyc
+
+# local database (each person's own data)
+studybuddy.db
