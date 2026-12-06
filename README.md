@@ -39,7 +39,7 @@ It opens at http://localhost:8501. On first run the database `studybuddy.db` is 
 | --- | --- | --- | --- |
 | A | Anshika | [Anshika-Si](https://github.com/Anshika-Si) | `app.py`, `db.py` (storage), Notes Library, Progress Dashboard |
 | B | Devansh | [theycallme-witty](https://github.com/theycallme-witty) | `llm.py`, Study View, Results |
-| C | Rupak Ganvir | [RupanGanvir](https://github.com/RupanGanvir) | `quiz_validator.py`, Quiz Setup & Quiz |
+| C | Rupak Ganvir | [RupakGanvir](https://github.com/RupakGanvir) | `quiz_validator.py`, Quiz Setup & Quiz |
 
 ## LLM
 
