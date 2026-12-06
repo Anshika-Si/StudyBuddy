@@ -1,7 +1,7 @@
 import time
 import streamlit as st
 
-from db import list_notes, get_note
+from db import list_notes, get_note, save_attempt
 from llm import ask_json, LLMError
 from quiz_validator import validate_quiz
 
@@ -35,17 +35,101 @@ def build_prompt(content, n, difficulty, qtype, topics):
     )
 
 
+def clear_quiz_state():
+    """Remove all quiz_ and q_ keys from session_state."""
+    for key in list(st.session_state.keys()):
+        if key.startswith("quiz_") or key.startswith("q_"):
+            del st.session_state[key]
+
+
+def finish_quiz():
+    """Save the quiz attempt once, clean up state, and go to Results."""
+    # Stop double submits if finish_quiz is triggered twice
+    if st.session_state.get("quiz_submitted") is True:
+        return
+    st.session_state["quiz_submitted"] = True
+
+    attempt_id = save_attempt(
+        st.session_state["quiz_note_id"],
+        st.session_state["quiz_difficulty"],
+        st.session_state["quiz_qtype"],
+        st.session_state["quiz_questions"],
+    )
+    st.session_state["last_attempt_id"] = attempt_id
+    clear_quiz_state()
+    st.switch_page("pages/4_Results.py")
+
+
+def go_next(expected_index):
+    """Record the current answer and move to the next question or finish."""
+    # Do nothing if quiz_index already moved (prevents timer + button double move)
+    if st.session_state.get("quiz_index") != expected_index:
+        return
+
+    questions = st.session_state["quiz_questions"]
+    choice = st.session_state.get(f"q_{expected_index}")
+    questions[expected_index]["user_answer"] = choice
+
+    if expected_index + 1 < len(questions):
+        st.session_state["quiz_index"] = expected_index + 1
+        st.session_state["quiz_q_start"] = time.time()
+    else:
+        finish_quiz()
+
+
+@st.fragment(run_every=1)
+def show_timer(expected_index):
+    """Show seconds left for the current question and auto-advance at 0."""
+    if st.session_state.get("quiz_index") != expected_index:
+        return
+
+    elapsed = time.time() - st.session_state["quiz_q_start"]
+    remaining = st.session_state["quiz_seconds"] - elapsed
+    seconds_left = max(0, int(remaining))
+    st.write(f"Time left: {seconds_left}s")
+
+    # When time runs out, record the current choice (or None) and move on
+    if remaining <= 0:
+        go_next(expected_index)
+        st.rerun()
+
+
 st.title("📝 Quiz")
 
-# Temporary view when a quiz has started, so we can test the setup output
+# Show the active quiz when quiz_started is True
 if st.session_state.get("quiz_started") is True:
-    st.json(st.session_state["quiz_questions"])
-    if st.button("Cancel quiz"):
-        # Remove every quiz_ key from session_state and reload the setup screen
-        for key in list(st.session_state.keys()):
-            if key.startswith("quiz_"):
-                del st.session_state[key]
+    questions = st.session_state["quiz_questions"]
+    quiz_index = st.session_state["quiz_index"]
+    current_q = questions[quiz_index]
+
+    # 1. Question header, topic, and text
+    st.subheader(f"Question {quiz_index + 1} of {len(questions)}")
+    st.caption(f"Topic: {current_q['topic']}")
+    st.write(current_q["question"])
+
+    # 2. Radio options with no default and a per-question key
+    st.radio(
+        "Choose an answer:",
+        current_q["options"],
+        index=None,
+        key=f"q_{quiz_index}",
+    )
+
+    # 3. Live countdown timer for this question
+    show_timer(quiz_index)
+
+    # 4. Next / Submit button
+    is_last = quiz_index + 1 == len(questions)
+    button_label = "Submit" if is_last else "Next"
+    if st.button(button_label):
+        go_next(quiz_index)
         st.rerun()
+
+    # 7. Cancel quiz without saving
+    if st.button("Cancel quiz"):
+        clear_quiz_state()
+        st.rerun()
+
     st.stop()
 
 # 1. Load notes and stop if the user has not added any yet
