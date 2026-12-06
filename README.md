@@ -44,8 +44,7 @@ It opens at http://localhost:8501. On first run the database `studybuddy.db` is 
 ## LLM
 
 - Provider: Google Gemini API (OpenAI-compatible endpoint)
-- Model: Gemini 3.8 Flash (set in `LLM_MODEL` in `.env`)
-- Optional backup provider through `LLM_BACKUP_API_KEY`, `LLM_BACKUP_BASE_URL`, `LLM_BACKUP_MODEL`.
+- Model: gemini-2.5-flash-lite (set in `LLM_MODEL` in `.env`)
 - Keys live only in each member's local `.env`, which is in `.gitignore`.
 
 ## How it works
