@@ -5,6 +5,9 @@ from db import list_notes, get_note, save_attempt
 from llm import ask_json, LLMError
 from quiz_validator import validate_quiz
 
+# Limit note length sent to the LLM to stay under free-tier token limits
+MAX_NOTE_CHARS = 6000
+
 
 def get_topics(content):
     """Return the text of every line starting with '## '."""
@@ -161,9 +164,12 @@ qtype_label = st.selectbox("Question type", ["MCQ", "True/False"])
 qtype = "mcq" if qtype_label == "MCQ" else "true_false"
 seconds = st.number_input("Seconds per question", min_value=10, max_value=120, value=30)
 
-# 4 & 5. Extract ## headings as topics and prepare the prompt
+# 4 & 5. Extract ## headings as topics and prepare the prompt (trim long notes for the LLM)
 topics = get_topics(note["content"])
-prompt = build_prompt(note["content"], n, difficulty, qtype, topics)
+note_for_prompt = note["content"][:MAX_NOTE_CHARS]
+if len(note["content"]) > MAX_NOTE_CHARS:
+    st.caption("This note is long, so the quiz uses its first part.")
+prompt = build_prompt(note_for_prompt, n, difficulty, qtype, topics)
 
 # 6 & 7. Generate and validate the quiz when Start quiz is clicked
 if st.button("Start quiz"):
