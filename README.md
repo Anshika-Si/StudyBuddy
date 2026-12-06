@@ -54,10 +54,28 @@ It opens at http://localhost:8501. On first run the database `studybuddy.db` is 
   cache, quiz attempts and scores all persist after a page refresh.
 - `llm.py` calls the LLM, expects JSON, validates it, retries up to 3 times, then shows a clear
   error instead of crashing.
-- `quiz_validator.py` checks every generated question (fields, type, options, answer in options,
-  source sentence found in the note) before it is shown.
+- `quiz_validator.py` checks every generated question before it is shown: all fields present,
+  right type, 4 different options for MCQ (or True/False), answer is one of the options,
+  topic is one of the note's headings, the source sentence really appears in the note
+  (at least 4 words), and no duplicates. Small differences are tidied instead of rejected
+  ("udp" -> "UDP", 443 -> "443"). Bad questions are dropped and the reasons are counted;
+  if too few are left, `ask_json` retries.
 - Sidebar switch **"Test: simulate bad LLM output"** makes the app receive broken LLM text, to
   show the error handling in the demo.
+- Results has an "Explain my mistake" button: the LLM explains a wrong answer and quotes the
+  notes; the quote is checked against the note before it is shown.
+
+## Tests
+
+The quiz validator has 10 built-in tests (valid MCQ, valid true/false, answer not in options,
+missing topic, source not in notes, bad JSON shape, answer in different case, topic in
+different case, number options, source too short). Run them with:
+
+```
+python quiz_validator.py
+```
+
+Expected output: `All tests passed`.
 
 ## Screens
 
@@ -75,6 +93,7 @@ Done:
 - All 5 screens, with data saved in SQLite.
 - Structured (JSON) LLM output, validated before it is shown; bad output is retried, then reported.
 - Topic tag on every question; topic scores add up to the total.
+- Quiz validator covered by 10 tests (all passing).
 
 Not done / known limits:
 - Deleting all notes reloads the 3 sample notes on the next page load (follows our rule "load samples when there are no notes").
